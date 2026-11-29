@@ -12,11 +12,12 @@
 
   const STORAGE_KEY = 'panda_studio_appearance_v1';
   const DEFAULTS = {
-    palette: 'bamboo-ink',     // bamboo-ink | midnight-panda | jade-mist | warm-paper
+    palette: 'bamboo-ink',     // bamboo-ink | midnight-panda | sakura-night | jade-mist | warm-paper | sakura-blossom
     accent: 'bamboo',          // bamboo | ink | sakura | amber | glacier
     windowControls: 'macos',   // macos | default
     effortVfx: 'jade',         // jade | fire | lightning | off
     pandaMode: 'duo',          // duo | solo | off
+    sakuraBg: 'auto',          // auto | on | off
     cards: true,
     prismRim: true,
     smoothCaret: true,
@@ -46,7 +47,7 @@
   // 1. ROOT ATTRIBUTE SYNC
   // --------------------------------------------------------------------------
   function isLightMode() {
-    return cfg.palette === 'jade-mist' || cfg.palette === 'warm-paper';
+    return cfg.palette === 'jade-mist' || cfg.palette === 'warm-paper' || cfg.palette === 'sakura-blossom';
   }
 
   function syncRootAttrs() {
@@ -184,6 +185,7 @@
 
     const fireLut = new Uint8ClampedArray(256 * 4);
     const jadeLut = new Uint8ClampedArray(256 * 4);
+    const sakuraLut = new Uint8ClampedArray(256 * 4);
 
     for (let i = 0; i < 256; i++) {
       const v = i / 255;
@@ -204,6 +206,15 @@
         else { const k = (v - 0.88) / 0.12; jr = Math.round(164 + k * 88); jg = Math.round(248 + k * 7); jb = Math.round(220 + k * 35); ja = 255; }
       }
       jadeLut[i * 4] = jr; jadeLut[i * 4 + 1] = jg; jadeLut[i * 4 + 2] = jb; jadeLut[i * 4 + 3] = ja;
+
+      let sr = 0, sg = 0, sb = 0, sa = 0;
+      if (v >= 0.08) {
+        if (v < 0.34) { const k = (v - 0.08) / 0.26; sr = Math.round(92 + k * 96); sg = Math.round(10 + k * 22); sb = Math.round(52 + k * 56); sa = Math.round(k * 225); }
+        else if (v < 0.66) { const k = (v - 0.34) / 0.32; sr = Math.round(188 + k * 56); sg = Math.round(32 + k * 82); sb = Math.round(108 + k * 74); sa = 245; }
+        else if (v < 0.88) { const k = (v - 0.66) / 0.22; sr = 255; sg = Math.round(114 + k * 90); sb = Math.round(182 + k * 48); sa = 255; }
+        else { const k = (v - 0.88) / 0.12; sr = 255; sg = Math.round(220 + k * 32); sb = Math.round(238 + k * 17); sa = 255; }
+      }
+      sakuraLut[i * 4] = sr; sakuraLut[i * 4 + 1] = sg; sakuraLut[i * 4 + 2] = sb; sakuraLut[i * 4 + 3] = sa;
     }
 
     const ensureFireBuffer = () => {
@@ -251,6 +262,18 @@
           strong.style.color = t > 0.72 ? '#6ee7b7' : t > 0.4 ? '#34d399' : '#10b981';
           strong.style.textShadow = t > 0.4 ? `0 0 ${Math.round(6 + t * 8)}px rgba(52, 211, 153, 0.55)` : 'none';
         }
+      } else if (mode === 'sakura') {
+        pop.style.setProperty('--ps-effort-rail-bg', 'linear-gradient(180deg, #160912 0%, #24101d 100%)');
+        pop.style.setProperty('--ps-effort-fill', t < 0.3
+          ? 'linear-gradient(90deg, #500724 0%, #be185d 70%, #f472b6 100%)'
+          : 'linear-gradient(90deg, #500724 0%, #9d174d 38%, #db2777 72%, #f9a8d4 100%)');
+        pop.style.setProperty('--ps-effort-glow', `0 0 ${Math.round(8 + t * 18)}px rgba(244, 114, 182, ${(0.22 + t * 0.50).toFixed(2)})`);
+        pop.style.setProperty('--ps-effort-thumb-glow', `0 0 ${Math.round(8 + t * 14)}px rgba(251, 207, 232, ${(0.38 + t * 0.50).toFixed(2)})`);
+        pop.style.boxShadow = `0 12px 32px rgba(0,0,0,0.52), 0 0 ${Math.round(4 + t * 18)}px rgba(244, 114, 182, ${(0.08 + t * 0.26).toFixed(2)})`;
+        if (strong) {
+          strong.style.color = t > 0.72 ? '#fbcfe8' : t > 0.4 ? '#f9a8d4' : '#f472b6';
+          strong.style.textShadow = t > 0.4 ? `0 0 ${Math.round(6 + t * 8)}px rgba(244, 114, 182, 0.58)` : 'none';
+        }
       } else if (mode === 'fire') {
         pop.style.setProperty('--ps-effort-rail-bg', 'linear-gradient(180deg, #0d0a0c 0%, #171216 100%)');
         pop.style.setProperty('--ps-effort-fill', t < 0.3
@@ -278,7 +301,7 @@
       }
     };
 
-    const renderCellularFlame = (m, now, dt, isJade) => {
+    const renderCellularFlame = (m, now, dt, flameKind) => {
       ensureFireBuffer();
       const t = m.ratio;
       const activeCols = Math.max(10, Math.min(FW - 1, Math.round(FW * Math.max(0.08, t))));
@@ -313,7 +336,7 @@
       }
       const tmp = heatBuf; heatBuf = heatNext; heatNext = tmp;
 
-      const lut = isJade ? jadeLut : fireLut;
+      const lut = flameKind === 'jade' ? jadeLut : flameKind === 'sakura' ? sakuraLut : fireLut;
       const data = fireImg.data;
       const heatBoost = 0.82 + t * 0.32;
       for (let i = 0; i < FW * FH; i++) {
@@ -346,7 +369,11 @@
         if (s.life >= s.maxLife) continue;
         s.x += s.vx * dt; s.y += s.vy * dt;
         const a = (1 - s.life / s.maxLife) * 0.95;
-        ctx.fillStyle = isJade ? `rgba(180, 255, 224, ${a})` : `rgba(255, 245, 195, ${a})`;
+        ctx.fillStyle = flameKind === 'jade'
+          ? `rgba(180, 255, 224, ${a})`
+          : flameKind === 'sakura'
+          ? `rgba(255, 220, 240, ${a})`
+          : `rgba(255, 245, 195, ${a})`;
         ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
         nextSp.push(s);
       }
@@ -384,7 +411,7 @@
         if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
         ctx.clearRect(0, 0, cw, ch);
         ctx.save(); ctx.scale(dpr, dpr);
-        renderCellularFlame(m, now, dt, mode === 'jade');
+        renderCellularFlame(m, now, dt, mode);
         ctx.restore();
       }
       raf = requestAnimationFrame(renderFrame);
@@ -608,6 +635,7 @@
         scanTimer = 0;
         syncSpecularRim();
         syncPandas();
+        syncSakura();
         effortVfx.scan();
         voiceCtl?.scanButtons();
         voiceCtl?.checkAutoRead();
@@ -638,9 +666,26 @@
   const PALETTES = [
     { id: 'bamboo-ink', name: 'Bamboo Ink', side: '#090c0b', main: '#121715', bar: '#34d399' },
     { id: 'midnight-panda', name: 'Midnight', side: '#070709', main: '#141418', bar: '#e4e4e7' },
+    { id: 'sakura-night', name: 'Sakura Night', side: '#0c070b', main: '#1c1018', bar: '#f472b6' },
     { id: 'jade-mist', name: 'Jade Mist', side: '#e7efe9', main: '#ffffff', bar: '#059669' },
     { id: 'warm-paper', name: 'Warm Paper', side: '#ebe5d8', main: '#fffdf9', bar: '#d97706' },
+    { id: 'sakura-blossom', name: 'Sakura Day', side: '#f6e7ee', main: '#ffffff', bar: '#db2777' },
   ];
+  const SAKURA_MODES = [
+    { id: 'auto', label: 'Auto (Sakura)' },
+    { id: 'on', label: 'Always On' },
+    { id: 'off', label: 'Off' },
+  ];
+  const sakuraCtl = window.__pandaSakuraEngine?.create
+    ? window.__pandaSakuraEngine.create(() => ({ isLight: isLightMode(), palette: cfg.palette, accent: cfg.accent }))
+    : null;
+
+  function syncSakura() {
+    if (!sakuraCtl) return;
+    const mode = cfg.sakuraBg || 'auto';
+    const isSakuraTheme = cfg.palette === 'sakura-night' || cfg.palette === 'sakura-blossom' || cfg.accent === 'sakura';
+    sakuraCtl.setEnabled(mode === 'on' || (mode === 'auto' && isSakuraTheme));
+  }
   const ACCENTS = [
     { id: 'bamboo', label: 'Bamboo', color: '#34d399' },
     { id: 'ink', label: 'Ink Mono', color: '#e4e4e7' },
@@ -659,6 +704,7 @@
   ];
   const EFFORT_VFX = [
     { id: 'jade', label: 'Jade Flame' },
+    { id: 'sakura', label: 'Sakura' },
     { id: 'fire', label: 'Fire' },
     { id: 'lightning', label: 'Lightning' },
     { id: 'off', label: 'Off' },
@@ -697,6 +743,7 @@
     }
     syncSpecularRim();
     syncPandas();
+    syncSakura();
     if (!cfg.smoothCaret) hideSpringCaret();
     else updateTaCaret(false);
     effortVfx.scan();
@@ -763,7 +810,14 @@
             </div>
           </div>
           <span>${p.name}</span>`;
-        b.addEventListener('click', () => { applyAll({ palette: p.id }); syncControlsState(); });
+        b.addEventListener('click', () => {
+          const patch = { palette: p.id };
+          if ((p.id === 'sakura-night' || p.id === 'sakura-blossom') && cfg.accent !== 'sakura') {
+            patch.accent = 'sakura';
+          }
+          applyAll(patch);
+          syncControlsState();
+        });
         pGrid.appendChild(b);
       }
       pSec.appendChild(pGrid);
@@ -828,6 +882,7 @@
       };
 
       addSeg('Pixel Panda Companions (Click to Pet · Double-Click for Bamboo)', PANDA_MODES, () => cfg.pandaMode || 'duo', (id) => applyAll({ pandaMode: id }));
+      addSeg('Sakura Background Petals', SAKURA_MODES, () => cfg.sakuraBg || 'auto', (id) => applyAll({ sakuraBg: id }));
       addSeg('Reasoning Effort VFX', EFFORT_VFX, () => cfg.effortVfx || 'jade', (id) => applyAll({ effortVfx: id }));
       addSeg('Window Controls', WIN_CONTROLS, () => cfg.windowControls || 'macos', (id) => applyAll({ windowControls: id }));
 

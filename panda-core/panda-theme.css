@@ -258,6 +258,66 @@ html[data-ag-cs-style="1"][data-panda-palette="warm-paper"] {
   --ps-asst-bubble: rgba(255, 255, 255, 0.90);
 }
 
+/* 5. SAKURA NIGHT (Deep Yozakura Velvet Plum-Obsidian Dark) */
+html[data-ag-cs-style="1"][data-panda-palette="sakura-night"] {
+  --background: #10090e;
+  --content: #130b11;
+  --sidebar: #0c070b;
+  --card: #191017;
+  --secondary: #241721;
+  --foreground: #fdf2f8;
+  --secondary-foreground: #e5c4d6;
+  --muted-foreground: #9d7d8f;
+  --border: rgba(249, 168, 212, 0.10);
+  --card-border: rgba(249, 168, 212, 0.14);
+  --ag-cs-specular: rgba(255, 228, 242, 0.11);
+  --ag-cs-tonal-1: #110a10;
+  --ag-cs-tonal-3: #261823;
+  --ag-cs-panel-bg: #160e14;
+  --ps-bg-rgb: 16, 9, 14;
+  --ps-card-rgb: 25, 16, 23;
+  --ps-sidebar-rgb: 12, 7, 11;
+  --ps-fg-rgb: 253, 242, 248;
+  --ps-wallpaper-overlay: rgba(16, 8, 14, 0.56);
+  --ps-content-glass: rgba(18, 10, 16, 0.30);
+  --ps-chrome-glass: rgba(14, 8, 12, 0.88);
+  --ps-sidebar-glass: rgba(12, 7, 11, 0.92);
+  --ps-card-glass: rgba(25, 16, 23, 0.84);
+  --ps-input-glass: rgba(24, 15, 22, 0.86);
+  --ps-user-bubble: rgba(54, 21, 39, 0.88);
+  --ps-asst-bubble: rgba(24, 15, 22, 0.84);
+}
+
+/* 6. SAKURA DAY (Soft Kyoto Cherry-Blossom Frosted Light) */
+html[data-ag-cs-style="1"][data-panda-palette="sakura-blossom"] {
+  --background: #fdf4f7;
+  --content: #fff7fa;
+  --sidebar: #f6e7ee;
+  --card: #ffffff;
+  --secondary: #faeef3;
+  --foreground: #26141d;
+  --secondary-foreground: #5c3a4a;
+  --muted-foreground: #8f6b7c;
+  --border: rgba(190, 24, 93, 0.09);
+  --card-border: rgba(190, 24, 93, 0.12);
+  --ag-cs-specular: rgba(255, 255, 255, 0.94);
+  --ag-cs-tonal-1: #faedf2;
+  --ag-cs-tonal-3: #f4dce6;
+  --ag-cs-panel-bg: #fffbfc;
+  --ps-bg-rgb: 253, 244, 247;
+  --ps-card-rgb: 255, 255, 255;
+  --ps-sidebar-rgb: 246, 231, 238;
+  --ps-fg-rgb: 38, 20, 29;
+  --ps-wallpaper-overlay: rgba(253, 244, 247, 0.56);
+  --ps-content-glass: rgba(253, 244, 247, 0.34);
+  --ps-chrome-glass: rgba(250, 236, 242, 0.88);
+  --ps-sidebar-glass: rgba(246, 231, 238, 0.92);
+  --ps-card-glass: rgba(255, 255, 255, 0.86);
+  --ps-input-glass: rgba(255, 252, 253, 0.88);
+  --ps-user-bubble: rgba(253, 232, 243, 0.90);
+  --ps-asst-bubble: rgba(255, 255, 255, 0.88);
+}
+
 /* 5 Panda Accent Tones — Full Prism + UI + Hero Card + NaiveUI Sync */
 html[data-ag-cs-style="1"][data-panda-accent="bamboo"],
 html[data-ag-cs-style="1"][data-panda-accent="bamboo"] body {
@@ -1216,8 +1276,26 @@ html[data-ag-cs-theme="light"] .ps-sheet {
 /* macOS Visual Window Thumbnail Palette Picker */
 .ps-pal-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
+}
+
+/* Background Sakura Canvas — anchored strictly in background below frosted glass & cards */
+.app-main {
+  position: relative;
+}
+.ps-sakura-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  display: block;
+}
+.app-main > :not(.ps-sakura-canvas) {
+  position: relative;
+  z-index: 2;
 }
 .ps-pal-card {
   display: flex;
