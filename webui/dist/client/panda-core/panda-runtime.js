@@ -642,6 +642,7 @@
         effortVfx.scan();
         voiceCtl?.scanButtons();
         voiceCtl?.checkAutoRead();
+        syncSettingsVoiceUI();
       }, 80);
     }
   });
@@ -751,6 +752,389 @@
     else updateTaCaret(false);
     effortVfx.scan();
     voiceCtl?.scanButtons();
+    syncSettingsVoiceUI();
+    try { window.dispatchEvent(new CustomEvent('panda-cfg-updated', { detail: { ...cfg } })); } catch {}
+  }
+
+  function createSegControl(title, items, getActiveId, onPick, headClass = 'ps-sec-head') {
+    const w = document.createElement('div');
+    if (title) {
+      const h = document.createElement('div');
+      h.className = headClass;
+      h.textContent = title;
+      w.appendChild(h);
+    }
+    const seg = document.createElement('div');
+    seg.className = 'ps-seg';
+    const thumb = document.createElement('span');
+    thumb.className = 'ps-seg-thumb';
+    seg.appendChild(thumb);
+
+    const btns = [];
+    const positionThumb = (instant = false) => {
+      const activeId = getActiveId();
+      const activeBtn = btns.find((x) => x.id === activeId)?.el || btns[0]?.el;
+      if (!activeBtn) return;
+      if (instant) thumb.style.transition = 'none';
+      thumb.style.width = `${activeBtn.offsetWidth}px`;
+      thumb.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
+      if (instant) {
+        void thumb.offsetWidth;
+        thumb.style.transition = '';
+      }
+      for (const x of btns) x.el.dataset.active = x.id === activeId ? '1' : '0';
+    };
+
+    for (const it of items) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ps-seg-btn';
+      b.dataset.active = getActiveId() === it.id ? '1' : '0';
+      b.textContent = it.label;
+      b.addEventListener('click', () => {
+        onPick(it.id);
+        positionThumb(false);
+      });
+      btns.push({ id: it.id, el: b });
+      seg.appendChild(b);
+    }
+    w.appendChild(seg);
+    requestAnimationFrame(() => positionThumb(true));
+    return { el: w, sync: (instant = false) => positionThumb(instant) };
+  }
+
+  function buildVoiceSettingsPanel(opts = {}) {
+    if (!voiceCtl) return document.createElement('div');
+    const includeToggles = opts.includeToggles !== false;
+    const nativeLayout = Boolean(opts.nativeLayout);
+
+    const root = document.createElement('div');
+    root.className = nativeLayout ? 'ps-voice-panel ps-voice-panel--native' : 'ps-voice-panel';
+
+    const makeNativeRow = (label, hint, buildControl) => {
+      const row = document.createElement('div');
+      row.className = 'setting-row ps-native-row';
+      const info = document.createElement('div');
+      info.className = 'setting-info';
+      const lbl = document.createElement('label');
+      lbl.className = 'setting-label';
+      lbl.textContent = label;
+      info.appendChild(lbl);
+      if (hint) {
+        const p = document.createElement('p');
+        p.className = 'setting-hint';
+        p.textContent = hint;
+        info.appendChild(p);
+      }
+      const ctrl = document.createElement('div');
+      ctrl.className = 'setting-control ps-native-ctrl';
+      buildControl(ctrl);
+      row.append(info, ctrl);
+      return row;
+    };
+
+    const toggleEls = [];
+    if (includeToggles) {
+      const mkSwitch = (key) => {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'ps-toggle-pill';
+        sw.dataset.on = cfg[key] !== false && Boolean(cfg[key]) ? '1' : '0';
+        sw.innerHTML = '<span class="ps-switch"></span>';
+        sw.addEventListener('click', () => applyAll({ [key]: !cfg[key] }));
+        toggleEls.push({ key, el: sw });
+        return sw;
+      };
+      root.appendChild(makeNativeRow(
+        'Panda Voice Buttons',
+        'Hiển thị nút đọc giọng nói tự nhiên trên mỗi câu trả lời AI',
+        (c) => c.appendChild(mkSwitch('voiceEnabled'))
+      ));
+      root.appendChild(makeNativeRow(
+        'Tự động đọc khi AI trả lời xong',
+        'Tự phát giọng nói ngay khi tin nhắn mới hoàn tất',
+        (c) => c.appendChild(mkSwitch('voiceAuto'))
+      ));
+    }
+
+    const engSeg = createSegControl(
+      nativeLayout ? '' : 'Voice Engine',
+      voiceCtl.ENGINES,
+      () => cfg.voiceEngine || 'edge',
+      (id) => { applyAll({ voiceEngine: id }); syncVoiceView(); }
+    );
+    if (nativeLayout) {
+      root.appendChild(makeNativeRow(
+        'Voice Engine',
+        'Chọn Edge Neural miễn phí hoặc Gemini 2.5 Flash TTS siêu tự nhiên',
+        (c) => { engSeg.el.classList.add('ps-seg-inline'); c.appendChild(engSeg.el); }
+      ));
+    } else {
+      root.appendChild(engSeg.el);
+    }
+
+    const vHead = document.createElement('div');
+    vHead.className = nativeLayout ? 'setting-label ps-voice-subhead' : 'ps-sec-head';
+    const vDots = document.createElement('div');
+    vDots.className = 'ps-accent-dots ps-voice-chip-grid';
+
+    const gKeyWrap = document.createElement('div');
+    gKeyWrap.className = 'ps-gemini-key-row';
+    gKeyWrap.innerHTML = `
+      <input type="password" class="ps-key-input" placeholder="Dán Gemini API Key (dùng cho Gemini 2.5 Flash TTS)..." />
+      <button type="button" class="ps-eye-btn" title="Hiện / Ẩn key">👁</button>
+    `;
+    const gInput = gKeyWrap.querySelector('.ps-key-input');
+    const eyeBtn = gKeyWrap.querySelector('.ps-eye-btn');
+    gInput.value = cfg.geminiTtsKey || '';
+    gInput.addEventListener('change', () => applyAll({ geminiTtsKey: gInput.value.trim() }));
+    gInput.addEventListener('blur', () => {
+      if (gInput.value.trim() !== (cfg.geminiTtsKey || '')) applyAll({ geminiTtsKey: gInput.value.trim() });
+    });
+    eyeBtn.addEventListener('click', () => {
+      gInput.type = gInput.type === 'password' ? 'text' : 'password';
+      eyeBtn.dataset.active = gInput.type === 'text' ? '1' : '0';
+    });
+
+    const vSec = document.createElement('div');
+    vSec.className = nativeLayout ? 'ps-native-voice-picker setting-row' : 'ps-voice-picker-block';
+    if (nativeLayout) {
+      const topInfo = document.createElement('div');
+      topInfo.className = 'setting-info ps-full-info';
+      const hint = document.createElement('p');
+      hint.className = 'setting-hint';
+      hint.textContent = 'Bấm tên để chọn giọng · bấm biểu tượng ▶ trên từng giọng để nghe thử ngay';
+      topInfo.append(vHead, hint, vDots, gKeyWrap);
+      vSec.appendChild(topInfo);
+    } else {
+      vSec.append(vHead, vDots, gKeyWrap);
+    }
+    root.appendChild(vSec);
+
+    const spdSeg = createSegControl(
+      nativeLayout ? '' : 'Voice Speed',
+      voiceCtl.SPEEDS.map((s) => ({ id: String(s), label: `${s.toFixed(s % 1 === 0 ? 1 : 2).replace(/0$/, '')}×` })),
+      () => String(cfg.voiceRate || 1.0),
+      (id) => applyAll({ voiceRate: parseFloat(id) })
+    );
+    if (nativeLayout) {
+      root.appendChild(makeNativeRow(
+        'Tốc độ đọc',
+        'Điều chỉnh nhịp đọc cho Edge Neural & Gemini TTS',
+        (c) => { spdSeg.el.classList.add('ps-seg-inline'); c.appendChild(spdSeg.el); }
+      ));
+    } else {
+      root.appendChild(spdSeg.el);
+    }
+
+    // Interactive Preview Bar (custom text + Play/Stop + live engine status)
+    const previewBox = document.createElement('div');
+    previewBox.className = nativeLayout ? 'setting-row ps-preview-row' : 'ps-preview-row';
+    previewBox.innerHTML = `
+      <div class="ps-preview-head">
+        <div>
+          <span class="setting-label">Nghe thử giọng (Voice Preview)</span>
+          <p class="setting-hint">Nhập câu bất kỳ rồi bấm Nghe thử để kiểm tra độ tự nhiên</p>
+        </div>
+        <span class="ps-preview-badge" data-tone="idle">Sẵn sàng</span>
+      </div>
+      <div class="ps-preview-controls">
+        <input type="text" class="ps-key-input ps-preview-input" value="Xin chào! Đây là giọng đọc tự nhiên của Panda Studio." placeholder="Nhập nội dung muốn nghe thử..." />
+        <button type="button" class="ps-test-voice-btn">▶ Nghe thử</button>
+      </div>
+    `;
+    const sampleIn = previewBox.querySelector('.ps-preview-input');
+    const playBtn = previewBox.querySelector('.ps-test-voice-btn');
+    const badgeEl = previewBox.querySelector('.ps-preview-badge');
+
+    const refreshPreviewState = (st) => {
+      const s = st || voiceCtl.getState?.() || {};
+      if (s.loading) {
+        playBtn.textContent = '■ Hủy';
+        playBtn.dataset.playing = '1';
+        badgeEl.dataset.tone = 'loading';
+        badgeEl.textContent = s.label || 'Đang tổng hợp giọng…';
+      } else if (s.playing) {
+        playBtn.textContent = '■ Dừng';
+        playBtn.dataset.playing = '1';
+        if (s.usedFallback) {
+          badgeEl.dataset.tone = 'warn';
+          badgeEl.textContent = s.error && /Edge HTTP|Abort/i.test(s.error)
+            ? 'Fallback Windows · Hãy tắt & mở lại Panda Studio 1 lần hoặc thử Gemini Key'
+            : (s.label || 'Fallback local');
+        } else {
+          badgeEl.dataset.tone = 'ok';
+          badgeEl.textContent = `Đang phát · ${s.label || 'Neural'}`;
+        }
+      } else {
+        playBtn.textContent = '▶ Nghe thử';
+        playBtn.dataset.playing = '0';
+        if (!s.playing && !s.loading) {
+          badgeEl.dataset.tone = 'idle';
+          const isGem = (cfg.voiceEngine || 'edge') === 'gemini';
+          badgeEl.textContent = isGem
+            ? `Gemini 2.5 · ${cfg.geminiVoice || 'Kore'}`
+            : `Edge Neural · ${voiceCtl.VOICES.find((v) => v.id === (cfg.voiceId || 'auto'))?.label || 'Auto'}`;
+        }
+      }
+    };
+
+    playBtn.addEventListener('click', () => {
+      const st = voiceCtl.getState?.() || {};
+      if (st.playing || st.loading) {
+        voiceCtl.stop();
+      } else {
+        applyAll({ geminiTtsKey: gInput.value.trim() });
+        const eng = cfg.voiceEngine || 'edge';
+        const vId = eng === 'gemini' ? (cfg.geminiVoice || 'Kore') : (cfg.voiceId || 'auto');
+        voiceCtl.previewVoice(vId, eng, sampleIn.value);
+      }
+    });
+    root.appendChild(previewBox);
+
+    const syncVoiceView = () => {
+      const isGem = (cfg.voiceEngine || 'edge') === 'gemini';
+      vHead.textContent = isGem ? 'Gemini 2.5 Flash Voice' : 'Giọng Edge Neural (Tiếng Việt / EN / ZH)';
+      gKeyWrap.style.display = isGem ? 'flex' : 'none';
+      if (gInput.value !== (cfg.geminiTtsKey || '') && document.activeElement !== gInput) {
+        gInput.value = cfg.geminiTtsKey || '';
+      }
+      for (const t of toggleEls) {
+        t.el.dataset.on = (t.key === 'voiceEnabled' ? cfg.voiceEnabled !== false : Boolean(cfg[t.key])) ? '1' : '0';
+      }
+      engSeg.sync(false);
+      spdSeg.sync(false);
+
+      vDots.innerHTML = '';
+      const list = isGem ? voiceCtl.GEMINI_VOICES : voiceCtl.VOICES;
+      const activeKey = isGem ? 'geminiVoice' : 'voiceId';
+      const fallbackVal = isGem ? 'Kore' : 'auto';
+      const curVal = cfg[activeKey] || fallbackVal;
+      for (const v of list) {
+        const chip = document.createElement('div');
+        chip.className = 'ps-voice-chip';
+        chip.dataset.active = curVal === v.id ? '1' : '0';
+
+        const pickBtn = document.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'ps-voice-chip-pick';
+        pickBtn.textContent = v.label;
+        pickBtn.addEventListener('click', () => {
+          applyAll({ [activeKey]: v.id });
+          if (sampleIn && !isGem && (v.id.startsWith('en-') || v.id.startsWith('zh-') || v.id.startsWith('vi-'))) {
+            const defSamples = Object.values(voiceCtl.VOICE_SAMPLES || {});
+            if (!sampleIn.value.trim() || defSamples.includes(sampleIn.value.trim())) {
+              sampleIn.value = voiceCtl.sampleForVoice(v.id, 'edge');
+            }
+          }
+        });
+
+        const pvBtn = document.createElement('button');
+        pvBtn.type = 'button';
+        pvBtn.className = 'ps-voice-chip-play';
+        pvBtn.title = `Nghe thử ${v.label}`;
+        pvBtn.textContent = '▶';
+        pvBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          applyAll({ [activeKey]: v.id, geminiTtsKey: gInput.value.trim() });
+          const customTxt = isGem ? sampleIn.value : voiceCtl.sampleForVoice(v.id, 'edge');
+          if (!isGem) sampleIn.value = customTxt;
+          voiceCtl.previewVoice(v.id, isGem ? 'gemini' : 'edge', customTxt);
+        });
+
+        chip.append(pickBtn, pvBtn);
+        vDots.appendChild(chip);
+      }
+      refreshPreviewState();
+    };
+
+    const onCfgEvt = () => {
+      if (!root.isConnected) { window.removeEventListener('panda-cfg-updated', onCfgEvt); return; }
+      syncVoiceView();
+    };
+    const onVoiceEvt = (ev) => {
+      if (!root.isConnected) { window.removeEventListener('panda-voice-state', onVoiceEvt); return; }
+      refreshPreviewState(ev.detail);
+    };
+    window.addEventListener('panda-cfg-updated', onCfgEvt);
+    window.addEventListener('panda-voice-state', onVoiceEvt);
+
+    syncVoiceView();
+    return root;
+  }
+
+  function syncSettingsVoiceUI() {
+    if (!voiceCtl) return;
+    const view = document.querySelector('.settings-view');
+    if (!view) return;
+
+    // 1. Mount dedicated "Voice & Preview" toggle pill right in the Settings Header bar
+    const header = view.querySelector('.page-header');
+    const content = view.querySelector('.settings-content');
+    if (header && content && !header.querySelector('[data-ps-voice-tab-btn="1"]')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ps-settings-voice-hdr-btn';
+      btn.dataset.psVoiceTabBtn = '1';
+      btn.dataset.active = '0';
+      btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.18"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>Voice &amp; Preview</span>`;
+      btn.addEventListener('click', () => {
+        const existingPane = content.querySelector('[data-ps-voice-pane="1"]');
+        const mainTabsWrap = content.firstElementChild;
+        if (existingPane && existingPane.style.display !== 'none') {
+          existingPane.style.display = 'none';
+          if (mainTabsWrap && !mainTabsWrap.dataset.psVoicePane) mainTabsWrap.style.display = '';
+          btn.dataset.active = '0';
+          return;
+        }
+        let pane = existingPane;
+        if (!pane) {
+          pane = document.createElement('section');
+          pane.className = 'ps-native-voice-card ps-native-voice-card--tab';
+          pane.dataset.psVoicePane = '1';
+          pane.innerHTML = `
+            <div class="ps-native-voice-card-head">
+              <div>
+                <h3>Panda Voice &amp; Neural TTS</h3>
+                <p>Cấu hình giọng đọc Edge Neural miễn phí hoặc Gemini 2.5 Flash TTS và nghe thử trực tiếp</p>
+              </div>
+              <button type="button" class="ps-back-settings-btn">← Quay lại Settings</button>
+            </div>`;
+          pane.querySelector('.ps-back-settings-btn').addEventListener('click', () => {
+            pane.style.display = 'none';
+            if (mainTabsWrap && !mainTabsWrap.dataset.psVoicePane) mainTabsWrap.style.display = '';
+            btn.dataset.active = '0';
+          });
+          pane.appendChild(buildVoiceSettingsPanel({ includeToggles: true, nativeLayout: true }));
+          content.appendChild(pane);
+        }
+        if (mainTabsWrap && mainTabsWrap !== pane) mainTabsWrap.style.display = 'none';
+        pane.style.display = '';
+        btn.dataset.active = '1';
+      });
+      header.appendChild(btn);
+    }
+
+    // 2. Also embed inline inside Display Settings (.settings-section right below Chat input height)
+    const displayHeightCtrl = view.querySelector('.chat-input-height-controls');
+    if (displayHeightCtrl) {
+      const displaySection = displayHeightCtrl.closest('section.settings-section');
+      const tabPane = displaySection?.parentElement;
+      if (tabPane && !tabPane.querySelector('[data-ps-voice-native="1"]')) {
+        const card = document.createElement('section');
+        card.className = 'ps-native-voice-card';
+        card.dataset.psVoiceNative = '1';
+        card.innerHTML = `
+          <div class="ps-native-voice-card-head">
+            <div>
+              <h3>Panda Voice &amp; Neural TTS</h3>
+              <p>Giọng đọc tự nhiên (Edge Neural miễn phí &amp; Gemini 2.5 Flash TTS) + Nghe thử nhanh</p>
+            </div>
+          </div>`;
+        card.appendChild(buildVoiceSettingsPanel({ includeToggles: true, nativeLayout: true }));
+        displaySection.insertAdjacentElement('afterend', card);
+      }
+    }
   }
 
   function openSheet() {
@@ -844,44 +1228,8 @@
 
       // Helper for iOS/macOS Gliding-Pill Segmented Controls (zero DOM wipe so thumb glides smoothly!)
       const addSeg = (title, items, getActiveId, onPick) => {
-        const w = document.createElement('div');
-        w.innerHTML = `<div class="ps-sec-head">${title}</div>`;
-        const seg = document.createElement('div');
-        seg.className = 'ps-seg';
-        const thumb = document.createElement('span');
-        thumb.className = 'ps-seg-thumb';
-        seg.appendChild(thumb);
-
-        const btns = [];
-        const positionThumb = (instant = false) => {
-          const activeId = getActiveId();
-          const activeBtn = btns.find((x) => x.id === activeId)?.el || btns[0]?.el;
-          if (!activeBtn) return;
-          if (instant) thumb.style.transition = 'none';
-          thumb.style.width = `${activeBtn.offsetWidth}px`;
-          thumb.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
-          if (instant) {
-            void thumb.offsetWidth;
-            thumb.style.transition = '';
-          }
-          for (const x of btns) x.el.dataset.active = x.id === activeId ? '1' : '0';
-        };
-
-        for (const it of items) {
-          const b = document.createElement('button');
-          b.type = 'button'; b.className = 'ps-seg-btn';
-          b.dataset.active = getActiveId() === it.id ? '1' : '0';
-          b.textContent = it.label;
-          b.addEventListener('click', () => {
-            onPick(it.id);
-            positionThumb(false);
-          });
-          btns.push({ id: it.id, el: b });
-          seg.appendChild(b);
-        }
-        w.appendChild(seg);
-        body.appendChild(w);
-        requestAnimationFrame(() => positionThumb(true));
+        const segCtl = createSegControl(title, items, getActiveId, onPick);
+        body.appendChild(segCtl.el);
       };
 
       addSeg('Pixel Panda Companions (Click to Pet · Double-Click for Bamboo)', PANDA_MODES, () => cfg.pandaMode || 'duo', (id) => applyAll({ pandaMode: id }));
@@ -890,65 +1238,10 @@
       addSeg('Window Controls', WIN_CONTROLS, () => cfg.windowControls || 'macos', (id) => applyAll({ windowControls: id }));
 
       if (voiceCtl) {
-        addSeg('Voice Engine', voiceCtl.ENGINES, () => cfg.voiceEngine || 'edge', (id) => {
-          applyAll({ voiceEngine: id });
-          renderVoicePicker();
-        });
-
-        const vSec = document.createElement('div');
-        const vHead = document.createElement('div');
-        vHead.className = 'ps-sec-head';
-        vSec.appendChild(vHead);
-        const vDots = document.createElement('div');
-        vDots.className = 'ps-accent-dots';
-        vSec.appendChild(vDots);
-
-        const gKeyWrap = document.createElement('div');
-        gKeyWrap.className = 'ps-gemini-key-row';
-        gKeyWrap.innerHTML = `
-          <input type="password" class="ps-key-input" placeholder="Dán Gemini API Key (tùy chọn cho Gemini 2.5 Flash TTS)..." />
-          <button type="button" class="ps-test-voice-btn">Nghe thử</button>
-        `;
-        const gInput = gKeyWrap.querySelector('.ps-key-input');
-        gInput.value = cfg.geminiTtsKey || '';
-        gInput.addEventListener('change', () => applyAll({ geminiTtsKey: gInput.value.trim() }));
-        gKeyWrap.querySelector('.ps-test-voice-btn').addEventListener('click', () => {
-          voiceCtl.playText('Xin chào, đây là giọng nói tự nhiên của Panda Studio.');
-        });
-        vSec.appendChild(gKeyWrap);
-        body.appendChild(vSec);
-
-        const renderVoicePicker = () => {
-          const isGem = (cfg.voiceEngine || 'edge') === 'gemini';
-          vHead.textContent = isGem ? 'Gemini 2.5 Flash Voice' : 'Edge Neural Voice (Tiếng Việt / EN / ZH)';
-          gInput.style.display = isGem ? 'block' : 'none';
-          vDots.innerHTML = '';
-          const list = isGem ? voiceCtl.GEMINI_VOICES : voiceCtl.VOICES;
-          const activeKey = isGem ? 'geminiVoice' : 'voiceId';
-          const fallbackVal = isGem ? 'Kore' : 'auto';
-          const curVal = cfg[activeKey] || fallbackVal;
-          const btns = [];
-          for (const v of list) {
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'ps-dot-btn';
-            b.dataset.active = curVal === v.id ? '1' : '0';
-            b.textContent = v.label;
-            b.addEventListener('click', () => {
-              applyAll({ [activeKey]: v.id });
-              for (const x of btns) x.el.dataset.active = x.id === v.id ? '1' : '0';
-            });
-            btns.push({ id: v.id, el: b });
-            vDots.appendChild(b);
-          }
-        };
-        renderVoicePicker();
-
-        addSeg(
-          'Voice Speed',
-          voiceCtl.SPEEDS.map((s) => ({ id: String(s), label: `${s.toFixed(s % 1 === 0 ? 1 : 2).replace(/0$/, '')}×` })),
-          () => String(cfg.voiceRate || 1.0),
-          (id) => applyAll({ voiceRate: parseFloat(id) })
-        );
+        const vSheetWrap = document.createElement('div');
+        vSheetWrap.innerHTML = '<div class="ps-sec-head">Panda Voice &amp; Preview</div>';
+        vSheetWrap.appendChild(buildVoiceSettingsPanel({ includeToggles: false, nativeLayout: false }));
+        body.appendChild(vSheetWrap);
       }
 
       // 3. Apple Grouped Inset Switch List

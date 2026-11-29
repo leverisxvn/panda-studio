@@ -118,13 +118,30 @@
     return new Blob([buf], { type: 'audio/wav' });
   }
 
+  const VOICE_SAMPLES = {
+    vi: 'Xin chào! Tôi là Panda Studio, giọng đọc tự nhiên đã sẵn sàng hỗ trợ bạn.',
+    en: 'Hello! Welcome to Panda Studio with crisp neural voice playback.',
+    zh: '你好，我是 Panda Studio 的自然语音助手，很高兴为你朗读。',
+    ja: 'こんにちは、Panda Studio のナチュラル音声プレビューです。',
+    ko: '안녕하세요, Panda Studio 자연스러운 음성 미리듣기입니다.',
+  };
+
+  function sampleForVoice(voiceId, engineId) {
+    if (engineId === 'gemini') return VOICE_SAMPLES.vi;
+    if (!voiceId || voiceId === 'auto' || voiceId.startsWith('vi-')) return VOICE_SAMPLES.vi;
+    if (voiceId.startsWith('zh-')) return VOICE_SAMPLES.zh;
+    if (voiceId.startsWith('ja-')) return VOICE_SAMPLES.ja;
+    if (voiceId.startsWith('ko-')) return VOICE_SAMPLES.ko;
+    return VOICE_SAMPLES.en;
+  }
+
   function createEngine(getCfg, setCfg) {
     let playId = 0;
     let activeBtn = null;
     let activeAudio = null;
     let activeUrl = null;
     let abortCtl = null;
-    let state = { playing: false, paused: false, loading: false, error: '', label: '' };
+    let state = { playing: false, paused: false, loading: false, error: '', label: '', usedFallback: false };
     const seenAutoIds = new Set();
 
     const dock = document.createElement('div');
@@ -150,7 +167,14 @@
     function emitMascotEvent() {
       try {
         window.dispatchEvent(new CustomEvent('panda-voice-state', {
-          detail: { playing: state.playing && !state.paused, paused: state.paused },
+          detail: {
+            playing: state.playing && !state.paused,
+            paused: state.paused,
+            loading: state.loading,
+            error: state.error,
+            label: state.label,
+            usedFallback: Boolean(state.usedFallback),
+          },
         }));
       } catch {}
     }
@@ -180,7 +204,7 @@
       if (activeUrl) { try { URL.revokeObjectURL(activeUrl); } catch {} activeUrl = null; }
       try { window.speechSynthesis?.cancel(); } catch {}
       if (activeBtn) { activeBtn.dataset.state = 'idle'; activeBtn = null; }
-      state = { playing: false, paused: false, loading: false, error: '', label: '' };
+      state = { playing: false, paused: false, loading: false, error: '', label: '', usedFallback: false };
       syncDock();
     }
 
@@ -317,7 +341,8 @@
           u.rate = rate;
           state.loading = false;
           state.playing = true;
-          state.label = `Local Fallback (${langPrefix.toUpperCase()})`;
+          state.usedFallback = true;
+          state.label = `Windows Fallback (${langPrefix.toUpperCase()})`;
           syncDock();
           u.onend = next;
           u.onerror = () => resolve(false);
@@ -342,7 +367,9 @@
       return { blob, tag: `Edge · ${shortName}` };
     }
 
-    async function playText(rawText, btnEl = null) {
+    async function playText(rawText, btnEl = null, override = null) {
+      const baseCfg = getCfg();
+      const c = override ? { ...baseCfg, ...override } : baseCfg;
       const cleaned = cleanSpeechText(rawText);
       if (!cleaned) return;
 
@@ -355,7 +382,6 @@
       stop();
       const myPlayId = playId;
       activeBtn = btnEl;
-      const c = getCfg();
       const rate = Number(c.voiceRate || 1.0);
       const edgeVoice = detectEdgeVoice(cleaned, c.voiceId || 'auto');
       const useGemini = (c.voiceEngine || 'edge') === 'gemini';
@@ -366,6 +392,7 @@
         paused: false,
         loading: true,
         error: '',
+        usedFallback: false,
         label: useGemini ? `Gemini · ${c.geminiVoice || 'Kore'}…` : 'Edge Neural…',
       };
       syncDock();
@@ -392,7 +419,8 @@
             state.loading = false;
             state.playing = true;
             state.paused = false;
-            state.label = `${pack.tag} · ${i + 1}/${chunks.length}`;
+            state.usedFallback = false;
+            state.label = chunks.length > 1 ? `${pack.tag} · ${i + 1}/${chunks.length}` : pack.tag;
             syncDock();
 
             activeAudio.onended = () => {
@@ -407,10 +435,25 @@
         if (myPlayId === playId) stop();
       } catch (err) {
         if (myPlayId !== playId) return;
-        console.warn('[panda-voice] Neural TTS unavailable:', err?.message || err);
+        const reason = err?.message || String(err || 'Neural TTS unavailable');
+        console.warn('[panda-voice] Neural TTS unavailable:', reason);
+        state.error = reason;
         await speakBrowserFallback(chunks.slice(0), edgeVoice, rate, myPlayId);
         if (myPlayId === playId) stop();
       }
+    }
+
+    function previewVoice(voiceId = null, engineId = null, customText = '') {
+      const c = getCfg();
+      const eng = engineId || c.voiceEngine || 'edge';
+      const override = { voiceEngine: eng };
+      if (voiceId) {
+        if (eng === 'gemini') override.geminiVoice = voiceId;
+        else override.voiceId = voiceId;
+      }
+      const chosenVoice = voiceId || (eng === 'gemini' ? (c.geminiVoice || 'Kore') : (c.voiceId || 'auto'));
+      const text = (customText && customText.trim()) ? customText.trim() : sampleForVoice(chosenVoice, eng);
+      return playText(text, null, override);
     }
 
     function extractBubbleText(bubbleEl) {
@@ -480,7 +523,11 @@
       VOICES: EDGE_VOICES,
       GEMINI_VOICES,
       SPEEDS,
+      VOICE_SAMPLES,
+      sampleForVoice,
+      getState: () => ({ ...state }),
       playText,
+      previewVoice,
       stop,
       togglePause,
       scanButtons,
