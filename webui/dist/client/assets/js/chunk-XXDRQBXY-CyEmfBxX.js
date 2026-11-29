@@ -1,0 +1,1 @@
+import{h as s}from"./src-CBNlZdZv.js";import{n as i,r as o}from"./chunk-Y2CYZVJY-DYPKwUd4.js";import{jt as t,t as m}from"./src-L7UDyvLE.js";var r,b=s((()=>{o(),m(),r=i((n,e)=>{let a;return e==="sandbox"&&(a=t("#i"+n)),(e==="sandbox"?t(a.nodes()[0].contentDocument.body):t("body")).select(`[id="${n}"]`)},"getDiagramElement")}));export{b as n,r as t};

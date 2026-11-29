@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/logo-loading.css" />
+  <link rel="apple-touch-icon" href="/logo.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0b0e0d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Panda Studio" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Panda Studio</title>
+  <style>html,body,#app{min-height:100%}body{background:var(--bg-primary,#0b0e0d);margin:0}html.dark body{background:var(--bg-primary,#0b0e0d)}.boot-fallback{min-height:100vh;color:var(--text-primary,#f2f7f4);place-items:center;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',Segoe UI,Helvetica,Arial,sans-serif;display:grid}html.dark .boot-fallback{color:var(--text-primary,#f2f7f4)}html.hermes-desktop-windows,html.hermes-desktop-windows body,html.hermes-desktop-windows #app{background:0 0}html.hermes-desktop-windows .boot-fallback{background:var(--bg-primary,#0b0e0d);border-radius:10px;overflow:hidden}html.hermes-desktop-windows.dark .boot-fallback{background:var(--bg-primary,#0b0e0d)}.boot-fallback__logo-wrap{--studio-loading-size:72px}</style>
+
+  <!-- Prevent FOUC by applying theme classes immediately -->
+  <script>
+    (function() {
+      try {
+        const brightness = localStorage.getItem('hermes_brightness') || 'system';
+        const style = localStorage.getItem('hermes_style') === 'comic' ? 'comic' : 'ink';
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = brightness === 'dark' || (brightness === 'system' && prefersDark);
+        if (isDark) document.documentElement.classList.add('dark');
+        if (style === 'comic') document.documentElement.classList.add('comic');
+        try {
+          const payload = (localStorage.getItem('hermes_api_key') || '').split('.')[1];
+          if (payload) {
+            const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+            const userId = Number(JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))).sub);
+            if (Number.isInteger(userId) && userId > 0) {
+              const theme = JSON.parse(localStorage.getItem('hermes_theme_customization_v1:' + userId) || '{}');
+              for (const [name, color] of [['--bg-primary', theme.appearance?.global?.backgroundColor], ['--text-primary', theme.textColor]]) {
+                if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) document.documentElement.style.setProperty(name, color);
+              }
+            }
+          }
+        } catch (_) {}
+
+        const desktop = window.hermesDesktop;
+        if (desktop?.isDesktop) document.documentElement.classList.add('hermes-desktop-shell');
+        if (desktop?.isDesktop && desktop?.platform === 'win32') document.documentElement.classList.add('hermes-desktop-windows');
+        if (desktop?.windowKind === 'pet' || window.location.hash.startsWith('#/desktop-pet')) {
+          document.documentElement.classList.add('hermes-desktop-pet-window');
+        }
+      } catch (e) {
+        console.warn('Failed to apply theme:', e);
+      }
+    })();
+  </script>
+  <script type="module" crossorigin src="/assets/js/app-BLVHXnVD.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/js/src-CBNlZdZv.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/vue.runtime.esm-bundler-CbrVR71E.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/pinia-BX9ZaC6W.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/vue-router-Bz3DZea_.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/deployment-url-ybRksna_.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/desktop-bridge-D3MWDxfJ.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/router-CmK5mBAJ.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/vue-i18n-BmhnmEfp.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/plugins-BaCO78gC.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/app-TZlDWLBQ.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/_plugin-vue_export-helper-Dcu3xwkV.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/lodash-CJbMXdS9.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/defineProperty-DAvaTMbl.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/es-CXjwo9al.js">
+  <link rel="stylesheet" crossorigin href="/assets/css/app-g33TAM8C.css">
+  <!-- Panda Studio Core: Optical Surfaces, Theme, Pixel Mascots & Motion -->
+  <link rel="stylesheet" href="/panda-core/panda-base.css">
+  <link rel="stylesheet" href="/panda-core/panda-theme.css">
+  <script defer src="/panda-core/panda-rim.js"></script>
+  <script defer src="/panda-core/panda-mascot.js"></script>
+  <script defer src="/panda-core/panda-lightning.js"></script>
+  <script defer src="/panda-core/panda-runtime.js"></script>
+</head>
+
+<body>
+  <div id="app">
+    <div class="boot-fallback">
+      <div class="boot-fallback__brand">
+        <span class="boot-fallback__logo-wrap studio-loading-logo">
+          <img src="/logo.png" alt="Panda Studio" />
+        </span>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>

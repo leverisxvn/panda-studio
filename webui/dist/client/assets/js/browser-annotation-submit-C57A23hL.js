@@ -1,0 +1,1 @@
+import{h as n}from"./src-CBNlZdZv.js";function o(e){const t=e.file;return{id:`${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`,name:t.name,type:t.type,size:t.size,url:URL.createObjectURL(t),file:t,...e.context.trim()?{context:e.context.trim()}:{}}}var a=n((()=>{}));export{a as n,o as t};

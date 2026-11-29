@@ -1,0 +1,1 @@
+import{h as o}from"./src-CBNlZdZv.js";import{w as r}from"./chunk-FOHPRMQF-DOPMhs1j.js";import{F as e,I as i}from"./mermaid-parser.core-pGty4a7h.js";var n=o((()=>{i(),r()}));i();n();export{e as createInfoServices};

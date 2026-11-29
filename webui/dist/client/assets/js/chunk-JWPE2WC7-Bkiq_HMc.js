@@ -1,0 +1,1 @@
+import{h as e}from"./src-CBNlZdZv.js";import{n as t,r as n}from"./chunk-Y2CYZVJY-DYPKwUd4.js";function o(i,c){i.accDescr&&c.setAccDescription?.(i.accDescr),i.accTitle&&c.setAccTitle?.(i.accTitle),i.title&&c.setDiagramTitle?.(i.title)}var a=e((()=>{n(),t(o,"populateCommonDb")}));export{o as n,a as t};

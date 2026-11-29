@@ -1,0 +1,1 @@
+import{h as t}from"./src-CBNlZdZv.js";import{w as a}from"./chunk-FOHPRMQF-DOPMhs1j.js";import{M as c,N as i}from"./mermaid-parser.core-pGty4a7h.js";var e=t((()=>{i(),a()}));i();e();export{c as createPacketServices};

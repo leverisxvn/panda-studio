@@ -1,0 +1,1 @@
+import{h as i}from"./src-CBNlZdZv.js";import{w as n}from"./chunk-FOHPRMQF-DOPMhs1j.js";import{H as e,V as a}from"./mermaid-parser.core-pGty4a7h.js";var o=i((()=>{e(),n()}));e();o();export{a as createEventModelingServices};

@@ -1,0 +1,1 @@
+import{h as s}from"./src-CBNlZdZv.js";import{n as r,r as a}from"./chunk-Y2CYZVJY-DYPKwUd4.js";var t,e,_=s((()=>{a(),t=class{constructor(i){this.init=i,this.records=this.init()}reset(){this.records=this.init()}},e=(r(t,"ImperativeState"),t)}));export{_ as n,e as t};

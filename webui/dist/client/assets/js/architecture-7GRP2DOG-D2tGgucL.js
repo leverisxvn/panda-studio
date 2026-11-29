@@ -1,0 +1,1 @@
+import{h as i}from"./src-CBNlZdZv.js";import{w as t}from"./chunk-FOHPRMQF-DOPMhs1j.js";import{J as r,q as m}from"./mermaid-parser.core-pGty4a7h.js";var e=i((()=>{r(),t()}));r();e();export{m as createArchitectureServices};
