@@ -1613,3 +1613,40 @@ html[data-ag-cs-theme="light"] .ps-voice-dock {
   background: rgba(var(--ps-accent-rgb, 52, 211, 153), 0.24);
   color: var(--primary, #34d399);
 }
+
+.ps-gemini-key-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ps-key-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border, rgba(148, 163, 158, 0.2));
+  background: rgba(148, 163, 158, 0.08);
+  color: inherit;
+  font-size: 11.5px;
+  outline: none;
+}
+.ps-key-input:focus {
+  border-color: var(--primary, #34d399);
+}
+.ps-test-voice-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(var(--ps-accent-rgb, 52, 211, 153), 0.42);
+  background: rgba(var(--ps-accent-rgb, 52, 211, 153), 0.16);
+  color: var(--primary, #34d399);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ps-test-voice-btn:hover {
+  background: rgba(var(--ps-accent-rgb, 52, 211, 153), 0.24);
+}

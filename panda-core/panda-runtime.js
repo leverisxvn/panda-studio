@@ -25,7 +25,10 @@
     ligatures: true,
     voiceEnabled: true,
     voiceAuto: false,
+    voiceEngine: 'edge',       // edge | gemini
     voiceId: 'auto',
+    geminiVoice: 'Kore',
+    geminiTtsKey: '',
     voiceRate: 1.0,
   };
 
@@ -887,25 +890,58 @@
       addSeg('Window Controls', WIN_CONTROLS, () => cfg.windowControls || 'macos', (id) => applyAll({ windowControls: id }));
 
       if (voiceCtl) {
+        addSeg('Voice Engine', voiceCtl.ENGINES, () => cfg.voiceEngine || 'edge', (id) => {
+          applyAll({ voiceEngine: id });
+          renderVoicePicker();
+        });
+
         const vSec = document.createElement('div');
-        vSec.innerHTML = '<div class="ps-sec-head">Panda Neural Voice</div>';
+        const vHead = document.createElement('div');
+        vHead.className = 'ps-sec-head';
+        vSec.appendChild(vHead);
         const vDots = document.createElement('div');
         vDots.className = 'ps-accent-dots';
-        const vBtns = [];
-        for (const v of voiceCtl.VOICES) {
-          const b = document.createElement('button');
-          b.type = 'button'; b.className = 'ps-dot-btn';
-          b.dataset.active = (cfg.voiceId || 'auto') === v.id ? '1' : '0';
-          b.textContent = v.label;
-          b.addEventListener('click', () => {
-            applyAll({ voiceId: v.id });
-            for (const x of vBtns) x.el.dataset.active = x.id === (cfg.voiceId || 'auto') ? '1' : '0';
-          });
-          vBtns.push({ id: v.id, el: b });
-          vDots.appendChild(b);
-        }
         vSec.appendChild(vDots);
+
+        const gKeyWrap = document.createElement('div');
+        gKeyWrap.className = 'ps-gemini-key-row';
+        gKeyWrap.innerHTML = `
+          <input type="password" class="ps-key-input" placeholder="Dán Gemini API Key (tùy chọn cho Gemini 2.5 Flash TTS)..." />
+          <button type="button" class="ps-test-voice-btn">Nghe thử</button>
+        `;
+        const gInput = gKeyWrap.querySelector('.ps-key-input');
+        gInput.value = cfg.geminiTtsKey || '';
+        gInput.addEventListener('change', () => applyAll({ geminiTtsKey: gInput.value.trim() }));
+        gKeyWrap.querySelector('.ps-test-voice-btn').addEventListener('click', () => {
+          voiceCtl.playText('Xin chào, đây là giọng nói tự nhiên của Panda Studio.');
+        });
+        vSec.appendChild(gKeyWrap);
         body.appendChild(vSec);
+
+        const renderVoicePicker = () => {
+          const isGem = (cfg.voiceEngine || 'edge') === 'gemini';
+          vHead.textContent = isGem ? 'Gemini 2.5 Flash Voice' : 'Edge Neural Voice (Tiếng Việt / EN / ZH)';
+          gInput.style.display = isGem ? 'block' : 'none';
+          vDots.innerHTML = '';
+          const list = isGem ? voiceCtl.GEMINI_VOICES : voiceCtl.VOICES;
+          const activeKey = isGem ? 'geminiVoice' : 'voiceId';
+          const fallbackVal = isGem ? 'Kore' : 'auto';
+          const curVal = cfg[activeKey] || fallbackVal;
+          const btns = [];
+          for (const v of list) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'ps-dot-btn';
+            b.dataset.active = curVal === v.id ? '1' : '0';
+            b.textContent = v.label;
+            b.addEventListener('click', () => {
+              applyAll({ [activeKey]: v.id });
+              for (const x of btns) x.el.dataset.active = x.id === v.id ? '1' : '0';
+            });
+            btns.push({ id: v.id, el: b });
+            vDots.appendChild(b);
+          }
+        };
+        renderVoicePicker();
 
         addSeg(
           'Voice Speed',
