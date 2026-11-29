@@ -307,6 +307,15 @@
     'ZZZZ',
   ];
 
+  // Tiny pixel music note (4x5) for Panda Voice singing
+  const NOTE_4 = [
+    '..CC',
+    '..C.',
+    '..C.',
+    'CCC.',
+    'CCC.',
+  ];
+
   function createPandaMascotStage(container, opts = {}) {
     const PIXEL_W = 74;
     const PIXEL_H = 26;
@@ -359,6 +368,7 @@
     let nextBlinkAt = performance.now() + 2600;
     let bubbleTimer = 0;
     let pointerOffsetX = 0;
+    let isSpeaking = false;
     let particles = [];
 
     const STATUS_LABELS = {
@@ -462,8 +472,11 @@
         }
       }
 
-      // Ambient particles for thinking / sleepy / munching
-      if (state === 'thinking' && tick % 7 === 0) {
+      // Ambient particles for speaking / thinking / sleepy / munching
+      if (isSpeaking && tick % 6 === 0) {
+        lastActivityAt = now;
+        spawnParticle('note', 44 + (Math.random() - 0.5) * 18, 6, (Math.random() - 0.5) * 0.22, -0.35, 22);
+      } else if (state === 'thinking' && tick % 7 === 0) {
         spawnParticle(tick % 14 === 0 ? 'bit1' : 'spark', 46 + (Math.random() - 0.5) * 14, 9, (Math.random() - 0.5) * 0.14, -0.32, 22);
       } else if (state === 'sleepy' && tick % 14 === 0) {
         spawnParticle('zzz', 54, 11, 0.12, -0.22, 28);
@@ -583,6 +596,8 @@
           drawMatrix(LEAF_4, ix, iy, pal);
         } else if (p.kind === 'zzz') {
           drawMatrix(Z_4, ix, iy, pal);
+        } else if (p.kind === 'note') {
+          drawMatrix(NOTE_4, ix, iy, pal);
         } else if (p.kind === 'spark' || p.kind === 'bit1') {
           ctx.fillStyle = p.kind === 'bit1' ? pal.L : pal.C;
           ctx.fillRect(ix * SCALE, iy * SCALE, SCALE, (p.kind === 'bit1' ? 2 : 1) * SCALE);
@@ -654,9 +669,15 @@
       showBubble(STATUS_LABELS[key] || STATUS_LABELS.idle, 2200);
     };
 
+    const onVoiceState = (ev) => {
+      isSpeaking = Boolean(ev?.detail?.playing);
+      if (isSpeaking) lastActivityAt = performance.now();
+    };
+
     window.addEventListener('input', onInput, { passive: true, capture: true });
     window.addEventListener('keydown', onKeyDown, { passive: true, capture: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('panda-voice-state', onVoiceState);
     wrap.addEventListener('click', onClick);
     wrap.addEventListener('dblclick', onDblClick);
     wrap.addEventListener('mouseenter', onMouseEnter);
@@ -695,6 +716,7 @@
         window.removeEventListener('input', onInput, true);
         window.removeEventListener('keydown', onKeyDown, true);
         window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('panda-voice-state', onVoiceState);
         wrap.remove();
       },
     };

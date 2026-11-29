@@ -22,6 +22,10 @@
     smoothCaret: true,
     streamEffects: true,
     ligatures: true,
+    voiceEnabled: true,
+    voiceAuto: false,
+    voiceId: 'auto',
+    voiceRate: 1.0,
   };
 
   function loadCfg() {
@@ -605,6 +609,8 @@
         syncSpecularRim();
         syncPandas();
         effortVfx.scan();
+        voiceCtl?.scanButtons();
+        voiceCtl?.checkAutoRead();
       }, 80);
     }
   });
@@ -663,7 +669,13 @@
     { key: 'smoothCaret', label: 'Fluid Typing Caret', sub: 'Ultra-snappy 35ms glide cursor with soft trail' },
     { key: 'streamEffects', label: 'Apple Motion & Cascade', sub: 'Spring popovers, sheets & smooth block entry' },
     { key: 'ligatures', label: 'Code Ligatures', sub: 'Enhanced monospace glyph shaping in code blocks' },
+    { key: 'voiceEnabled', label: 'Panda Voice Buttons', sub: 'Show Play Voice pill on every AI reply' },
+    { key: 'voiceAuto', label: 'Auto-Read Replies', sub: 'Speak automatically when AI finishes answering' },
   ];
+
+  const voiceCtl = window.__pandaVoiceEngine?.create
+    ? window.__pandaVoiceEngine.create(() => cfg, (patch) => applyAll(patch))
+    : null;
 
   const fab = document.createElement('button');
   fab.type = 'button';
@@ -688,6 +700,7 @@
     if (!cfg.smoothCaret) hideSpringCaret();
     else updateTaCaret(false);
     effortVfx.scan();
+    voiceCtl?.scanButtons();
   }
 
   function openSheet() {
@@ -817,6 +830,35 @@
       addSeg('Pixel Panda Companions (Click to Pet · Double-Click for Bamboo)', PANDA_MODES, () => cfg.pandaMode || 'duo', (id) => applyAll({ pandaMode: id }));
       addSeg('Reasoning Effort VFX', EFFORT_VFX, () => cfg.effortVfx || 'jade', (id) => applyAll({ effortVfx: id }));
       addSeg('Window Controls', WIN_CONTROLS, () => cfg.windowControls || 'macos', (id) => applyAll({ windowControls: id }));
+
+      if (voiceCtl) {
+        const vSec = document.createElement('div');
+        vSec.innerHTML = '<div class="ps-sec-head">Panda Neural Voice</div>';
+        const vDots = document.createElement('div');
+        vDots.className = 'ps-accent-dots';
+        const vBtns = [];
+        for (const v of voiceCtl.VOICES) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'ps-dot-btn';
+          b.dataset.active = (cfg.voiceId || 'auto') === v.id ? '1' : '0';
+          b.textContent = v.label;
+          b.addEventListener('click', () => {
+            applyAll({ voiceId: v.id });
+            for (const x of vBtns) x.el.dataset.active = x.id === (cfg.voiceId || 'auto') ? '1' : '0';
+          });
+          vBtns.push({ id: v.id, el: b });
+          vDots.appendChild(b);
+        }
+        vSec.appendChild(vDots);
+        body.appendChild(vSec);
+
+        addSeg(
+          'Voice Speed',
+          voiceCtl.SPEEDS.map((s) => ({ id: String(s), label: `${s.toFixed(s % 1 === 0 ? 1 : 2).replace(/0$/, '')}×` })),
+          () => String(cfg.voiceRate || 1.0),
+          (id) => applyAll({ voiceRate: parseFloat(id) })
+        );
+      }
 
       // 3. Apple Grouped Inset Switch List
       const mSec = document.createElement('div');
