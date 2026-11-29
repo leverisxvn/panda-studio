@@ -92,12 +92,21 @@ if (idx < 0) throw new Error('WindhawkDarkBorderFix target not found!');
 const repWin = [
   "                    ...((electron_1.nativeTheme.themeSource = 'dark'), {}),",
   "                    titleBarStyle: 'hidden',",
-  '                    roundedCorners: true,',
+  "                    roundedCorners: true,",
+  "                    icon: (0, paths_1.desktopIcon)(),",
 ].join(eol);
+if (repWin.length > targetBuf.length) throw new Error('repWin too long');
 Buffer.from(repWin + ' '.repeat(targetBuf.length - repWin.length), 'latin1').copy(buf, idx);
-console.log(`ASAR WindhawkDarkBorderFix: 1 @ ${idx}`);
+console.log(`ASAR WindhawkDarkBorderFix + Icon: 1 @ ${idx}`);
 
-// 2b. Core Electron shell titles, identity, updater, dialogs, splash, autostart, package metadata
+// 2b. Core Electron shell titles, identity, AUMID, .exe check, updater, dialogs, splash, autostart, package metadata
+replaceAllExact(`const APP_USER_MODEL_ID = 'com.hermeswebui.studio';`, `const APP_USER_MODEL_ID='com.pandastudio.desktop'; `, 'AUMID');
+replaceAllExact(
+  `    if (node_path_1.win32.basename(executablePath).toLowerCase() !== 'ekko studio.exe')`,
+  `   if (node_path_1.win32.basename(executablePath).toLowerCase() !== 'panda studio.exe')`,
+  'WinExeNameCheck'
+);
+replaceAllExact(`  "homepage": "https://ekkostudio.xyz",`, ` "homepage": "https://pandastudio.io", `, 'PkgHomepage');
 replaceAllExact(`title: 'Ekko Studio'`, `title:'Panda Studio'`, 'WindowTitle');
 replaceAllExact(`tray.setToolTip('Ekko Studio');`, `tray.setToolTip('Panda Studio')`, 'TrayTooltip');
 replaceAllExact(`    app.setName('Ekko Studio');`, `   app.setName('Panda Studio');`, 'AppSetName');

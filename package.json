@@ -1,0 +1,21 @@
+{
+  "name": "panda-studio",
+  "productName": "Panda Studio",
+  "version": "0.8.32",
+  "description": "Panda Studio — macOS Sequoia-inspired local-first AI workspace with Pixel Panda companions",
+  "private": true,
+  "main": "dist/main/entry.js",
+  "scripts": {
+    "start": "electron .",
+    "build-icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-panda-icons.ps1",
+    "install-windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-panda.ps1"
+  },
+  "dependencies": {
+    "dbus-next": "0.10.2",
+    "electron-updater": "^6.3.9",
+    "tar": "^7.5.16"
+  },
+  "devDependencies": {
+    "electron": "^42.3.0"
+  }
+}

@@ -407,16 +407,59 @@ html[data-ag-cs-style="1"][data-panda-accent="glacier"] body {
 html[data-ag-cs-style="1"] ::selection {
   background: rgba(var(--ps-accent-rgb, 52, 211, 153), 0.30) !important;
 }
+
+/* Theme Hero Agent Cards ("Every idea deserves a good partner") per Panda Accent */
+html[data-ag-cs-style="1"] .agent-card {
+  background: linear-gradient(145deg,
+    rgba(var(--ps-accent-rgb, 52, 211, 153), 0.28),
+    rgba(255, 255, 255, 0.24) 24%,
+    rgba(var(--ps-accent-rgb, 52, 211, 153), 0.16) 64%,
+    rgba(255, 255, 255, 0.14)) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.26), inset 0 0 0 1px rgba(var(--ps-accent-rgb, 52, 211, 153), 0.24) !important;
+}
 html[data-ag-cs-style="1"] .agent-card.active {
   background: linear-gradient(145deg,
-    color-mix(in srgb, var(--primary) 72%, #ffffff 28%),
-    color-mix(in srgb, var(--link) 86%, #ffffff 14%) 36%,
-    color-mix(in srgb, var(--primary) 88%, #000000 12%)) !important;
-  box-shadow: 0 18px 34px -12px rgba(var(--ps-accent-rgb, 52, 211, 153), 0.55),
-              0 0 0 1px rgba(var(--ps-accent-rgb, 52, 211, 153), 0.48) !important;
+    color-mix(in srgb, var(--primary) 76%, #ffffff 24%),
+    color-mix(in srgb, var(--link) 88%, #ffffff 12%) 36%,
+    color-mix(in srgb, var(--primary) 86%, #000000 14%)) !important;
+  box-shadow: 0 18px 34px -12px rgba(var(--ps-accent-rgb, 52, 211, 153), 0.56),
+              0 0 0 1px rgba(var(--ps-accent-rgb, 52, 211, 153), 0.52),
+              0 0 22px 2px rgba(var(--ps-accent-rgb, 52, 211, 153), 0.26) !important;
+}
+html[data-ag-cs-style="1"] .agent-card-surface {
+  background:
+    radial-gradient(at 100% 100%, rgba(var(--ps-accent-rgb, 52, 211, 153), 0.22), transparent 62%),
+    radial-gradient(at 8% 10%, rgba(var(--ps-accent-rgb, 52, 211, 153), 0.30), transparent 56%),
+    linear-gradient(155deg, rgba(22, 25, 28, 0.92) 0%, rgba(15, 17, 20, 0.95) 55%, rgba(var(--ps-accent-rgb, 52, 211, 153), 0.18) 100%) !important;
+  color: var(--foreground, #f4f7f5) !important;
+}
+html[data-ag-cs-style="1"][data-ag-cs-theme="light"] .agent-card-surface {
+  background:
+    radial-gradient(at 100% 100%, rgba(var(--ps-accent-rgb, 5, 150, 105), 0.18), transparent 62%),
+    radial-gradient(at 8% 10%, rgba(var(--ps-accent-rgb, 5, 150, 105), 0.24), transparent 56%),
+    linear-gradient(155deg, #ffffff 0%, #f5f7f6 60%, rgba(var(--ps-accent-rgb, 5, 150, 105), 0.14) 100%) !important;
+  color: var(--foreground, #111815) !important;
+}
+html[data-ag-cs-style="1"] .agent-card-halo {
+  background: var(--primary) !important;
+}
+html[data-ag-cs-style="1"] .agent-card-halo.second {
+  background: var(--link) !important;
+}
+html[data-ag-cs-style="1"] .agent-card-ember {
+  background: var(--link) !important;
+  box-shadow: 0 0 5px 1px rgba(var(--ps-accent-rgb, 52, 211, 153), 0.72) !important;
+}
+html[data-ag-cs-style="1"] .agent-card-mark {
+  background: linear-gradient(90deg, transparent, rgba(var(--ps-accent-rgb, 52, 211, 153), 0.7), transparent) !important;
+}
+html[data-ag-cs-style="1"] .agent-card-stone {
+  background: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24), inset 0 1px 2px #ffffff !important;
 }
 html[data-ag-cs-style="1"] .agent-card:not(.active):hover {
   border-color: rgba(var(--ps-accent-rgb, 52, 211, 153), 0.45) !important;
+  transform: scale(0.93) translateY(-3px);
 }
 html[data-ag-cs-style="1"] .n-button--primary-type {
   --n-color: var(--primary) !important;
