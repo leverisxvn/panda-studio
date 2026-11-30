@@ -1869,3 +1869,23 @@ html[data-ag-cs-theme="light"] .ps-voice-dock {
   width: 100%;
 }
 .ps-preview-input { flex: 1; }
+
+/* ============================================================================
+   11. LOW-RAM MODE (Eliminates heavy Chromium backdrop-filter GPU textures)
+   ============================================================================ */
+html[data-ps-low-ram="1"] *,
+html[data-ps-low-ram="1"] *::before,
+html[data-ps-low-ram="1"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-ps-low-ram="1"] .ps-sheet,
+html[data-ps-low-ram="1"] .ps-voice-dock,
+html[data-ps-low-ram="1"] .ps-fab {
+  background: var(--ag-cs-panel-bg, #101513) !important;
+}
+html[data-ps-low-ram="1"][data-ag-cs-theme="light"] .ps-sheet,
+html[data-ps-low-ram="1"][data-ag-cs-theme="light"] .ps-voice-dock,
+html[data-ps-low-ram="1"][data-ag-cs-theme="light"] .ps-fab {
+  background: #ffffff !important;
+}

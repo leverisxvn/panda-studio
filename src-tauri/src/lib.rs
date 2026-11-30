@@ -146,7 +146,17 @@ pub fn run() {
             // Start Node Web UI backend in background
             backend.start_async();
 
-            // Create frameless main window with document-start WebView2 bridge script
+            // Create frameless main window with document-start WebView2 bridge & low-RAM Chromium flags
+            let low_ram_args = "--disable-gpu \
+                --disable-gpu-compositing \
+                --js-flags=--max-old-space-size=160 \
+                --renderer-process-limit=1 \
+                --disk-cache-size=8388608 \
+                --media-cache-size=8388608 \
+                --disable-background-networking \
+                --disable-extensions \
+                --disable-features=BackForwardCache,Translate,OptimizationHints,MediaRouter";
+
             let main_win = WebviewWindowBuilder::new(
                 app,
                 "main",
@@ -159,6 +169,7 @@ pub fn run() {
             .resizable(true)
             .center()
             .background_color(Color(11, 14, 13, 255))
+            .additional_browser_args(low_ram_args)
             .initialization_script(include_str!("bridge.js"))
             .build()?;
 

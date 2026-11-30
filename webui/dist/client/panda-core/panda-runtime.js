@@ -23,6 +23,7 @@
     smoothCaret: true,
     streamEffects: true,
     ligatures: true,
+    lowRam: Boolean(window.hermesDesktop?.isTauri),
     voiceEnabled: true,
     voiceAuto: false,
     voiceEngine: 'edge',       // edge | gemini
@@ -75,7 +76,8 @@
     html.setAttribute('data-ps-cards', cfg.cards ? '1' : '0');
     html.setAttribute('data-ps-caret', cfg.smoothCaret ? '1' : '0');
     html.setAttribute('data-ps-stream', cfg.streamEffects ? '1' : '0');
-    html.setAttribute('data-ps-effort-vfx', cfg.effortVfx || 'jade');
+    html.setAttribute('data-ps-effort-vfx', cfg.lowRam ? 'off' : (cfg.effortVfx || 'jade'));
+    html.setAttribute('data-ps-low-ram', cfg.lowRam ? '1' : '0');
     html.classList.toggle('dark', !light);
 
     if (document.title !== 'Panda Studio' && /studio/i.test(document.title)) {
@@ -719,6 +721,7 @@
     { key: 'smoothCaret', label: 'Fluid Typing Caret', sub: 'Ultra-snappy 35ms glide cursor with soft trail' },
     { key: 'streamEffects', label: 'Apple Motion & Cascade', sub: 'Spring popovers, sheets & smooth block entry' },
     { key: 'ligatures', label: 'Code Ligatures', sub: 'Enhanced monospace glyph shaping in code blocks' },
+    { key: 'lowRam', label: 'Low-RAM Mode (Tauri)', sub: 'Cắt blur/WebGL2 nặng để giảm mạnh RAM WebView2' },
     { key: 'voiceEnabled', label: 'Panda Voice Buttons', sub: 'Show Play Voice pill on every AI reply' },
     { key: 'voiceAuto', label: 'Auto-Read Replies', sub: 'Speak automatically when AI finishes answering' },
   ];

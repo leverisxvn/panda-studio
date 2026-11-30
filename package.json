@@ -7,8 +7,6 @@
   "main": "dist/main/entry.js",
   "scripts": {
     "start": "electron .",
-    "native:build": "cargo build --release --manifest-path panda-native/Cargo.toml",
-    "native:run": "cargo run --release --manifest-path panda-native/Cargo.toml",
     "tauri:build": "cargo build --release --manifest-path src-tauri/Cargo.toml",
     "tauri:run": "cargo run --release --manifest-path src-tauri/Cargo.toml",
     "build-icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-panda-icons.ps1",
