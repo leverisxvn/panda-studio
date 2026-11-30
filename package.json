@@ -2,22 +2,11 @@
   "name": "panda-studio",
   "productName": "Panda Studio",
   "version": "0.8.32",
-  "description": "Panda Studio — macOS Sequoia-inspired local-first AI workspace with Pixel Panda companions",
+  "description": "Panda Studio — Lightweight Tauri 2 + Rust AI Workspace with Sakura & Panda Voice",
   "private": true,
-  "main": "dist/main/entry.js",
   "scripts": {
-    "start": "electron .",
-    "tauri:build": "cargo build --release --manifest-path src-tauri/Cargo.toml",
-    "tauri:run": "cargo run --release --manifest-path src-tauri/Cargo.toml",
-    "build-icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-panda-icons.ps1",
-    "install-windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-panda.ps1"
-  },
-  "dependencies": {
-    "dbus-next": "0.10.2",
-    "electron-updater": "^6.3.9",
-    "tar": "^7.5.16"
-  },
-  "devDependencies": {
-    "electron": "^42.3.0"
+    "setup": "npm install --prefix webui --omit=dev",
+    "build": "cargo build --release --manifest-path src-tauri/Cargo.toml && powershell -NoProfile -Command \"Copy-Item 'src-tauri/target/release/panda-studio.exe' 'Panda Studio.exe' -Force\"",
+    "start": "run-panda.cmd"
   }
 }

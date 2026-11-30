@@ -1,25 +1,23 @@
 @echo off
 setlocal
-cd /d "%~dp0"
-set "HERMES_WEB_UI_DIR=%~dp0webui"
-
-if exist "%~dp0node_modules\.bin\electron.cmd" (
-  call "%~dp0node_modules\.bin\electron.cmd" .
-  exit /b %ERRORLEVEL%
+set "ROOT=%~dp0"
+if not exist "%ROOT%webui\node_modules" (
+  if exist "%ROOT%webui\package.json" (
+    echo [Panda Studio] Installing Web UI dependencies...
+    call npm install --prefix "%ROOT%webui" --omit=dev
+    if errorlevel 1 exit /b 1
+  )
 )
-
-where npm >nul 2>nul
-if %ERRORLEVEL% NEQ 0 (
-  echo [Panda Studio] Node.js / npm is required to run from source. Install Node.js LTS first.
-  pause
-  exit /b 1
+set "EXE=%ROOT%Panda Studio.exe"
+if not exist "%EXE%" (
+  if exist "%ROOT%src-tauri\target\release\panda-studio.exe" (
+    copy /Y "%ROOT%src-tauri\target\release\panda-studio.exe" "%EXE%" >nul
+  ) else (
+    echo [Panda Studio] Building native Tauri 2 + Rust binary...
+    cargo build --release --manifest-path "%ROOT%src-tauri\Cargo.toml"
+    if errorlevel 1 exit /b 1
+    copy /Y "%ROOT%src-tauri\target\release\panda-studio.exe" "%EXE%" >nul
+  )
 )
-
-echo [Panda Studio] Installing Electron & runtime dependencies ^(first run only^)...
-call npm install
-if %ERRORLEVEL% NEQ 0 (
-  pause
-  exit /b %ERRORLEVEL%
-)
-
-call "%~dp0node_modules\.bin\electron.cmd" .
+set "PANDA_WEBUI_DIR=%ROOT%webui"
+start "" "%EXE%"
