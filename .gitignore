@@ -1,6 +1,7 @@
 node_modules/
 src-tauri/target/
 src-tauri/gen/
+panda-native/target/
 *.bak
 *.ekko.bak
 *.log
