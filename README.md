@@ -6,11 +6,16 @@ Workspace AI local-first mang ngôn ngữ thiết kế **Apple macOS Sequoia**, 
 
 ## Cài đặt & Chạy (Quick Start)
 
-### Yêu cầu
-- **Windows 10/11** (hoặc macOS / Linux)
-- **Node.js 20+** (`node` và `npm`)
+### Cách 1: Bản Native **Tauri 2 + Rust** (Khuyên dùng — nhẹ RAM, dùng WebView2)
+Yêu cầu: **Windows 10/11 (WebView2)**, **Rust (`cargo`)**, **Node.js 20+**.
+```powershell
+git clone https://github.com/leverisxvn/panda-studio.git
+cd panda-studio
+npm run tauri:build
+```
+Hoặc chạy trực tiếp bằng **`run-panda-tauri.cmd`** (tự build bản release `src-tauri/target/release/panda-studio.exe` nếu chưa có và mở app).
 
-### Cách 1: Cài đặt & tạo shortcut Desktop/Start Menu 1-click (Khuyên dùng)
+### Cách 2: Bản Electron (tạo shortcut Desktop/Start Menu 1-click)
 ```powershell
 git clone https://github.com/leverisxvn/panda-studio.git
 cd panda-studio
