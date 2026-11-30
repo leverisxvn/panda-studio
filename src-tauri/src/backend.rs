@@ -104,6 +104,13 @@ impl BackendManager {
 
             let merged_path = build_runtime_path(runtime.as_ref());
 
+            let logs_dir = webui_home.join("logs");
+            let _ = fs::create_dir_all(&logs_dir);
+            let err_log_path = logs_dir.join("tauri-backend.log");
+            let stderr_cfg = fs::File::create(&err_log_path)
+                .map(Stdio::from)
+                .unwrap_or_else(|_| Stdio::null());
+
             set_msg(&format!("Booting local engine on 127.0.0.1:{port}…"));
             let mut cmd = Command::new(&node_exe);
             cmd.arg(&entry)
@@ -130,7 +137,7 @@ impl BackendManager {
                 .env_remove("HERMES_AGENT_BRIDGE_BROKER_PID")
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
-                .stderr(Stdio::null());
+                .stderr(stderr_cfg);
 
             if let Some(rt) = &runtime {
                 if let Some(n) = &rt.node_exe {
@@ -187,9 +194,21 @@ impl BackendManager {
                 if let Ok(mut slot) = child_slot.lock() {
                     if let Some(c) = slot.as_mut() {
                         if let Ok(Some(status)) = c.try_wait() {
-                            set_err(format!(
-                                "Backend process exited unexpectedly with status {status}"
-                            ));
+                            let detail = fs::read_to_string(&err_log_path)
+                                .ok()
+                                .and_then(|txt| {
+                                    txt.lines()
+                                        .rev()
+                                        .find(|l| !l.trim().is_empty())
+                                        .map(|l| l.trim().to_string())
+                                })
+                                .unwrap_or_default();
+                            let msg = if detail.is_empty() {
+                                format!("Backend process exited unexpectedly with status {status}")
+                            } else {
+                                format!("Backend exited ({status}): {detail}")
+                            };
+                            set_err(msg);
                             return;
                         }
                     }
@@ -333,9 +352,15 @@ fn locate_webui_dir() -> Option<PathBuf> {
         );
     }
 
-    candidates
-        .into_iter()
-        .find(|d| d.join("dist").join("server").join("index.js").is_file())
+    let with_nm = candidates
+        .iter()
+        .find(|d| d.join("dist").join("server").join("index.js").is_file() && d.join("node_modules").is_dir())
+        .cloned();
+    with_nm.or_else(|| {
+        candidates
+            .into_iter()
+            .find(|d| d.join("dist").join("server").join("index.js").is_file())
+    })
 }
 
 fn user_home_dir() -> PathBuf {
