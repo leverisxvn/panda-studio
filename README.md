@@ -1,32 +1,35 @@
 # Panda Studio (Tauri 2 + Rust)
 
-Workspace AI local-first xây dựng trên **Tauri 2 + Rust** (WebView2 tối ưu Low-RAM), mang giao diện **Apple macOS Sequoia**, theme **Sakura**, mascot **Pixel Panda**, và **Panda Voice & Preview** (Edge Neural miễn phí + Gemini 2.5 Flash TTS).
+Panda Studio is a local-first AI workspace built with Tauri 2 and Rust. It uses WebView2 with low-memory settings and features a macOS Sequoia-inspired interface, the Sakura theme, and a Pixel Panda companion. Panda Voice & Preview supports free Edge Neural voices and Gemini 2.5 Flash TTS.
 
----
+## Quick start
 
-## Cài đặt & Chạy nhanh
+### Requirements
 
-### Yêu cầu
-- **Windows 10/11** (WebView2 có sẵn)
-- **Node.js 20+**
-- **Rust (`cargo`)** (để build binary lần đầu)
+- Windows 10 or 11 with WebView2 installed
+- Node.js 20 or later
+- Rust with Cargo to build the executable
 
-### Chạy 1 bước
+### Build and launch
+
 ```powershell
 git clone https://github.com/leverisxvn/panda-studio.git
 cd panda-studio
 npm run setup
 npm run build
 ```
-Sau đó mở trực tiếp **`Panda Studio.exe`** hoặc double-click **`run-panda.cmd`**.
 
----
+Open `Panda Studio.exe` or double-click `run-panda.cmd`.
 
-## Cấu trúc gọn nhẹ (Tauri-only)
-- `src-tauri/` — Vỏ ứng dụng Rust + Tauri 2 (WebView2 Low-RAM flags, System Tray, Node backend supervisor, IPC bridge).
-- `webui/` — Giao diện & backend server (`webui/dist/client/panda-core/` chứa theme, Sakura, Pixel Panda, Panda Voice).
-- `run-panda.cmd` — Launcher tự động cài `webui/node_modules` và build `Panda Studio.exe` nếu chưa có.
+## Project structure
 
-## Phím tắt nhanh
-- `Ctrl + Shift + P` — Bảng điều khiển **Panda Studio** (Theme, Sakura, Pixel Panda, Low-RAM Mode, Voice)
-- `Ctrl + Shift + R` — Reload nhanh giao diện
+- `src-tauri/` contains the Rust and Tauri 2 app shell, including WebView2 memory settings, system tray controls, the Node.js backend supervisor, and the IPC bridge.
+- `webui/` contains the interface and backend server. Theme files, Sakura, Pixel Panda, and Panda Voice live in `webui/dist/client/panda-core/`.
+- `run-panda.cmd` installs missing dependencies in `webui/node_modules` and builds `Panda Studio.exe` if the executable is missing.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl + Shift + P` | Open the Panda Studio control panel for themes, Sakura, Pixel Panda, low-memory mode, and voice settings. |
+| `Ctrl + Shift + R` | Reload the interface. |
